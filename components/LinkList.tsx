@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Icon from "@/components/Icon";
 import type { LinkItem } from "@/lib/site";
 
 export default function LinkList({ links }: { links: LinkItem[] }) {
@@ -42,9 +43,12 @@ export default function LinkList({ links }: { links: LinkItem[] }) {
             onClick={() => record(link.id)}
             onAuxClick={(e) => e.button === 1 && record(link.id)}
           >
-            <span className="card-icon" aria-hidden="true">{link.icon}</span>
+            <span className="card-icon">
+              <Icon name={link.icon} />
+            </span>
             <span className="card-title">{link.title}</span>
             <span className="card-count">클릭 {clicks[link.id] ?? 0}</span>
+            <Icon name="arrow" className="card-arrow" />
           </a>
         </li>
       ))}
