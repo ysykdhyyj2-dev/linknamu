@@ -1,33 +1,23 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { getDb } from "@/lib/mongodb";
 
-// 서버 한 대에서 파일에 저장하는 방식입니다.
-// Vercel 같은 서버리스 환경에 배포하려면 DB로 바꿔야 합니다.
-const FILE = path.join(process.cwd(), "data", "clicks.json");
-
+// 링크 하나당 문서 하나: { _id: "github", count: 12 }
 export type Clicks = Record<string, number>;
 
-export async function readClicks(): Promise<Clicks> {
-  try {
-    return JSON.parse(await readFile(FILE, "utf8"));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return {};
-    throw error;
-  }
+async function clicksCollection() {
+  return (await getDb()).collection<{ _id: string; count: number }>("clicks");
 }
 
-// 동시에 들어온 클릭이 서로를 덮어쓰지 않도록 차례대로 처리합니다.
-let queue: Promise<unknown> = Promise.resolve();
+export async function readClicks(): Promise<Clicks> {
+  const docs = await (await clicksCollection()).find().toArray();
+  return Object.fromEntries(docs.map((doc) => [doc._id, doc.count]));
+}
 
-export function addClick(id: string): Promise<number> {
-  const result = queue.then(async () => {
-    const clicks = await readClicks();
-    clicks[id] = (clicks[id] ?? 0) + 1;
-    await mkdir(path.dirname(FILE), { recursive: true });
-    await writeFile(`${FILE}.tmp`, JSON.stringify(clicks, null, 2));
-    await rename(`${FILE}.tmp`, FILE);
-    return clicks[id];
-  });
-  queue = result.catch(() => {});
-  return result;
+// 동시에 여러 번 눌려도 서로 덮어쓰지 않도록 DB가 직접 1을 더합니다.
+export async function addClick(id: string): Promise<number> {
+  const doc = await (await clicksCollection()).findOneAndUpdate(
+    { _id: id },
+    { $inc: { count: 1 } },
+    { upsert: true, returnDocument: "after" },
+  );
+  return doc?.count ?? 1;
 }

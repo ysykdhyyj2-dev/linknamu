@@ -38,4 +38,4 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## 링크나무
 
 - 프로필·링크 수정: `lib/site.ts`
-- 클릭 수: 서버의 `data/clicks.json`에 저장됩니다. 서버리스 환경에 배포하려면 `lib/clicks.ts`를 DB 저장으로 바꿔야 합니다.
+- 클릭 수: MongoDB Atlas의 `linknamu` DB `clicks` 컬렉션에 저장됩니다. 연결 주소는 `.env.local`의 `MONGODB_URI`에 넣습니다(Vercel에도 같은 이름으로 등록).
